@@ -142,6 +142,7 @@ body{font-family:'Antonio','Arial Narrow','Impact',sans-serif;color:var(--orange
 var LAT = 45.3833, LON = -73.7500;   // Châteauguay
 var PLACE = "Châteauguay";
 var REFRESH_MIN = 10;
+var RADAR_RESET_SEC = 60;             // pinch/drag the radar; it returns to home after this many seconds (0 = never)
 var RADAR_ZOOM = 8;                  // 7 = wider area, 8 = closer
 var RADAR_FRAME_MS = 1200;           // how long each radar frame shows (1000 = 1 second)
 var RADAR_HOLD_MS = 3000;            // how long the newest frame is held
@@ -300,8 +301,16 @@ function loadAir(){
 var map, frames=[], layers=[], fi=0, radarTimer=null;
 function initMap(){
   if(typeof L==="undefined"){$("rtime").textContent="(map unavailable)";return}
-  map=L.map("map",{zoomControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,keyboard:false})
+  map=L.map("map",{zoomControl:false,dragging:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,boxZoom:false,keyboard:false,minZoom:5,maxZoom:12,zoomSnap:0.25})
        .setView([LAT,LON],RADAR_ZOOM);
+  /* wall display: after being left alone, glide back to the home view */
+  var idleTimer=null;
+  function scheduleReset(){
+    clearTimeout(idleTimer);
+    if(RADAR_RESET_SEC>0) idleTimer=setTimeout(function(){map.flyTo([LAT,LON],RADAR_ZOOM,{duration:1})},RADAR_RESET_SEC*1000);
+  }
+  map.on("movestart zoomstart",function(){clearTimeout(idleTimer)});
+  map.on("moveend zoomend",scheduleReset);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     {attribution:"&copy; OpenStreetMap contributors | Radar: Environment Canada / RainViewer",maxZoom:12,className:"basemap"}).addTo(map);
   L.circleMarker([LAT,LON],{radius:6,color:"#ff9900",weight:2,fillColor:"#ffcc99",fillOpacity:1}).addTo(map);
